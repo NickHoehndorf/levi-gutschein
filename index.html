@@ -1,0 +1,1965 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Arctic Forest Ice Skating — Levi, Finnland</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & BASIS-STYLES
+       ========================================================================== */
+    :root {
+      --bg-deep: #050e18;
+      --bg-mid: #091a2a;
+      --bg-soft: #102a40;
+      --aurora-green: #2ee6a6;
+      --aurora-teal: #14b89a;
+      --aurora-violet: #7c6cf0;
+      --gold: #f5c878;
+      --gold-warm: #ffb347;
+      --snow: #f4f7fb;
+      --snow-muted: rgba(244, 247, 251, 0.76);
+      --snow-subtle: rgba(244, 247, 251, 0.56);
+
+      --glass-bg: rgba(9, 26, 42, 0.56);
+      --glass-bg-strong: rgba(8, 22, 36, 0.74);
+      --glass-border: rgba(245, 200, 120, 0.22);
+      --glass-border-teal: rgba(46, 230, 166, 0.25);
+
+      --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --shadow-glow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      --mood-warmth: 1;
+      --mood-aurora: 0.55;
+    }
+
+    body.mood-aurora {
+      --glass-border: rgba(46, 230, 166, 0.34);
+      --mood-warmth: 0.72;
+      --mood-aurora: 1;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-deep);
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--snow);
+      background: radial-gradient(ellipse at top, #102a40 0%, #091a2a 42%, #050e18 100%);
+      min-height: 100vh;
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    body.overlay-open {
+      overflow: hidden;
+    }
+
+    /* Fullscreen Polarlicht- & Schneefall-Canvas */
+    #aurora-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Partikel-Canvas für den magischen Funkensturm beim Öffnen */
+    #sparkle-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 60;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* Subtiler atmosphärischer Verlauf */
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(46, 230, 166, 0.08), transparent 55%),
+        radial-gradient(circle at 80% 30%, rgba(124, 108, 240, 0.07), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(245, 200, 120, 0.06), transparent 50%),
+        linear-gradient(180deg, rgba(5, 14, 24, 0.15) 0%, rgba(5, 14, 24, 0.65) 100%);
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.8s ease;
+    }
+
+    /* ==========================================================================
+       GESCHENK-ÖFFNEN-OVERLAY
+       ========================================================================== */
+    .gift-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+      background: radial-gradient(circle at 50% 35%, rgba(16, 42, 64, 0.92), rgba(5, 14, 24, 0.98) 72%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.95s ease, transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .gift-overlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    .gift-card {
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+      padding: 36px 24px 32px;
+      border-radius: 28px;
+      background: linear-gradient(165deg, rgba(16, 42, 64, 0.62), rgba(5, 14, 24, 0.78));
+      border: 1px solid rgba(245, 200, 120, 0.28);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gift-card::before {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(from 0deg, transparent 0%, rgba(245, 200, 120, 0.12) 15%, transparent 30%, rgba(46, 230, 166, 0.1) 50%, transparent 70%);
+      animation: rotateHalo 14s linear infinite;
+      pointer-events: none;
+    }
+
+    .gift-card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes rotateHalo {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .gift-emblem {
+      width: 112px;
+      height: 112px;
+      margin: 0 auto 20px;
+      animation: floatGentle 4.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 24px rgba(245, 200, 120, 0.45));
+    }
+
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.03); }
+    }
+
+    .gift-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .gift-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 7vw, 2.65rem);
+      font-weight: 600;
+      line-height: 1.15;
+      margin-bottom: 12px;
+      background: linear-gradient(120deg, #fffaf0 0%, #f5c878 48%, #a6f7db 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .gift-subtitle {
+      font-size: 1rem;
+      color: var(--snow-muted);
+      margin-bottom: 6px;
+    }
+
+    .gift-subtext {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 1.08rem;
+      color: #c8f5e6;
+      margin-bottom: 28px;
+    }
+
+    .btn-open-gift {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 260px;
+      padding: 15px 28px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #06131f;
+      background: linear-gradient(135deg, #f9d98c 0%, #f5c878 45%, #ffb347 100%);
+      box-shadow: 0 10px 30px rgba(245, 200, 120, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.35) inset;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-open-gift:hover,
+    .btn-open-gift:focus-visible {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 14px 36px rgba(245, 200, 120, 0.55), 0 0 22px rgba(46, 230, 166, 0.35);
+      outline: none;
+    }
+
+    .btn-open-gift:active {
+      transform: scale(0.98);
+    }
+
+    /* ==========================================================================
+       HAUPTINHALT & LAYOUT
+       ========================================================================== */
+    .page-wrapper {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.9s ease 0.15s, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
+    }
+
+    .page-wrapper.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (min-width: 640px) {
+      .page-wrapper {
+        padding: 32px 24px 80px;
+      }
+    }
+
+    /* Glas-Container */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-glow);
+      transition: border-color 0.6s ease, background 0.6s ease, transform 0.3s ease;
+    }
+
+    /* Scroll Reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Section Header */
+    .section-block {
+      margin-top: 52px;
+    }
+
+    @media (min-width: 768px) {
+      .section-block {
+        margin-top: 68px;
+      }
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 28px;
+      padding: 0 6px;
+    }
+
+    .section-eyebrow {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--aurora-green);
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 5.2vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--snow);
+      margin-bottom: 8px;
+    }
+
+    .section-desc {
+      font-size: 0.94rem;
+      color: var(--snow-muted);
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       HERO SECTION
+       ========================================================================== */
+    .hero-card {
+      padding: 28px 18px 24px;
+      overflow: hidden;
+      position: relative;
+      text-align: center;
+      background: linear-gradient(175deg, rgba(16, 42, 64, 0.62) 0%, rgba(5, 14, 24, 0.76) 100%);
+    }
+
+    @media (min-width: 640px) {
+      .hero-card {
+        padding: 40px 36px 34px;
+      }
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(245, 200, 120, 0.12);
+      border: 1px solid rgba(245, 200, 120, 0.34);
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--aurora-green);
+      box-shadow: 0 0 10px var(--aurora-green);
+      animation: pulseDot 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.65; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 8.2vw, 3.85rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin-bottom: 14px;
+      background: linear-gradient(125deg, #ffffff 0%, #f5c878 46%, #7ff2cc 96%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(0.96rem, 3.2vw, 1.12rem);
+      color: var(--snow-muted);
+      max-width: 620px;
+      margin: 0 auto 24px;
+      font-weight: 400;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+
+    @media (min-width: 600px) {
+      .hero-actions {
+        flex-direction: row;
+        justify-content: center;
+        gap: 16px;
+      }
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 26px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: #05111c;
+      background: linear-gradient(135deg, #74f2c9 0%, #2ee6a6 55%, #14b89a 100%);
+      box-shadow: 0 10px 28px rgba(46, 230, 166, 0.28);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(46, 230, 166, 0.42);
+    }
+
+    /* Stimmungs-Schalter */
+    .mood-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(5, 14, 24, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      gap: 2px;
+      max-width: 100%;
+    }
+
+    .mood-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--snow-muted);
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .mood-btn.is-active[data-mood="lantern"] {
+      background: linear-gradient(135deg, rgba(245, 200, 120, 0.28), rgba(255, 179, 71, 0.2));
+      color: #ffe3ad;
+      box-shadow: 0 0 0 1px rgba(245, 200, 120, 0.42) inset, 0 4px 14px rgba(245, 200, 120, 0.16);
+    }
+
+    .mood-btn.is-active[data-mood="aurora"] {
+      background: linear-gradient(135deg, rgba(46, 230, 166, 0.28), rgba(124, 108, 240, 0.24));
+      color: #c2ffea;
+      box-shadow: 0 0 0 1px rgba(46, 230, 166, 0.45) inset, 0 4px 14px rgba(46, 230, 166, 0.18);
+    }
+
+    /* Große Hero-Illustration */
+    .hero-scene-wrap {
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 16px 46px rgba(0, 0, 0, 0.45);
+      position: relative;
+      background: #061423;
+    }
+
+    .hero-scene-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: filter 0.8s ease;
+    }
+
+    body.mood-aurora .hero-scene-svg {
+      filter: saturate(1.18) brightness(1.06);
+    }
+
+    .lantern-glow {
+      transition: opacity 0.8s ease;
+      opacity: var(--mood-warmth);
+      animation: lanternFlicker 3.8s ease-in-out infinite alternate;
+    }
+
+    .aurora-svg-band {
+      transition: opacity 0.8s ease;
+      opacity: var(--mood-aurora);
+      animation: auroraDrift 7s ease-in-out infinite alternate;
+    }
+
+    @keyframes lanternFlicker {
+      0% { opacity: calc(var(--mood-warmth) * 0.78); }
+      50% { opacity: calc(var(--mood-warmth) * 1); }
+      100% { opacity: calc(var(--mood-warmth) * 0.84); }
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translateX(-8px) skewX(-2deg); }
+      100% { transform: translateX(8px) skewX(2deg); }
+    }
+
+    /* ==========================================================================
+       FEATURES GRID ("Das erwartet uns")
+       ========================================================================== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .features-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+    }
+
+    .feature-card {
+      padding: 22px 20px;
+      border-radius: var(--radius-md);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(circle at 0% 0%, rgba(245, 200, 120, 0.1), transparent 55%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--glass-border-teal);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    .feature-card:hover::after {
+      opacity: 1;
+    }
+
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(46, 230, 166, 0.16), rgba(245, 200, 120, 0.14));
+      border: 1px solid rgba(245, 200, 120, 0.28);
+      color: var(--gold);
+    }
+
+    .feature-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--snow);
+    }
+
+    .feature-card p {
+      font-size: 0.9rem;
+      color: var(--snow-muted);
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       TIMELINE ("Unser Ablauf")
+       ========================================================================== */
+    .timeline-panel {
+      padding: 26px 18px;
+    }
+
+    @media (min-width: 640px) {
+      .timeline-panel {
+        padding: 36px 36px;
+      }
+    }
+
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 21px;
+      top: 12px;
+      bottom: 12px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--gold) 0%, var(--aurora-green) 55%, var(--aurora-violet) 100%);
+      opacity: 0.45;
+    }
+
+    .timeline-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      position: relative;
+    }
+
+    .timeline-marker {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #102a40, #071625);
+      border: 1.5px solid rgba(245, 200, 120, 0.55);
+      box-shadow: 0 0 20px rgba(245, 200, 120, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+      position: relative;
+      z-index: 1;
+    }
+
+    .timeline-content {
+      flex: 1;
+      padding: 12px 16px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(5, 14, 24, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .timeline-step-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--aurora-green);
+      margin-bottom: 3px;
+    }
+
+    .timeline-content h3 {
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .timeline-content p {
+      font-size: 0.89rem;
+      color: var(--snow-muted);
+    }
+
+    /* ==========================================================================
+       PACKLISTE (Interaktiv)
+       ========================================================================== */
+    .pack-panel {
+      padding: 24px 18px;
+    }
+
+    @media (min-width: 640px) {
+      .pack-panel {
+        padding: 34px 36px;
+      }
+    }
+
+    .pack-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .pack-count {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .pack-reset-btn {
+      background: none;
+      border: none;
+      color: var(--snow-subtle);
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .pack-reset-btn:hover {
+      color: var(--snow);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--aurora-green) 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 14px rgba(46, 230, 166, 0.45);
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      list-style: none;
+    }
+
+    @media (min-width: 680px) {
+      .checklist {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+    }
+
+    .check-item label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      background: rgba(5, 14, 24, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      transition: all 0.25s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .check-item label:hover {
+      border-color: rgba(46, 230, 166, 0.38);
+      background: rgba(16, 42, 64, 0.56);
+    }
+
+    .check-item input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .custom-checkbox {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(245, 200, 120, 0.58);
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+    }
+
+    .custom-checkbox svg {
+      width: 14px;
+      height: 14px;
+      stroke: #05121d;
+      stroke-width: 3;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.25s ease;
+    }
+
+    .check-item input:checked + .custom-checkbox {
+      background: linear-gradient(135deg, var(--aurora-green), var(--gold));
+      border-color: transparent;
+      box-shadow: 0 0 12px rgba(46, 230, 166, 0.35);
+    }
+
+    .check-item input:checked + .custom-checkbox svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .check-item .item-text {
+      font-size: 0.92rem;
+      color: var(--snow);
+      transition: all 0.25s ease;
+    }
+
+    .check-item.is-checked label {
+      background: rgba(46, 230, 166, 0.08);
+      border-color: rgba(46, 230, 166, 0.28);
+    }
+
+    .check-item.is-checked .item-text {
+      color: var(--snow-subtle);
+      text-decoration: line-through;
+    }
+
+    /* ==========================================================================
+       GUT ZU WISSEN
+       ========================================================================== */
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 680px) {
+      .info-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .info-card {
+      padding: 20px 20px;
+      border-radius: var(--radius-md);
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+    }
+
+    .info-card-head h3 {
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: var(--snow);
+    }
+
+    .info-card p {
+      font-size: 0.89rem;
+      color: var(--snow-muted);
+    }
+
+    .btn-copy {
+      align-self: flex-start;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 200, 120, 0.38);
+      background: rgba(245, 200, 120, 0.12);
+      color: #ffe3ad;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-copy:hover {
+      background: rgba(245, 200, 120, 0.22);
+      transform: translateY(-1px);
+    }
+
+    /* ==========================================================================
+       FOOTER / ABSCHLUSSKARTE
+       ========================================================================== */
+    .footer-card {
+      text-align: center;
+      padding: 36px 22px 32px;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(16, 42, 64, 0.65), rgba(5, 14, 24, 0.82));
+    }
+
+    .footer-vignette {
+      width: 170px;
+      max-width: 100%;
+      margin: 0 auto 18px;
+      display: block;
+      filter: drop-shadow(0 8px 20px rgba(46, 230, 166, 0.22));
+    }
+
+    .footer-message {
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 4.4vw, 1.85rem);
+      font-weight: 600;
+      line-height: 1.32;
+      max-width: 560px;
+      margin: 0 auto 10px;
+      background: linear-gradient(120deg, #fffaf0 0%, #f5c878 55%, #a8f7dc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .footer-meta {
+      font-size: 0.84rem;
+      color: var(--snow-subtle);
+      margin-bottom: 22px;
+    }
+
+    .btn-replay {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 230, 166, 0.4);
+      background: rgba(46, 230, 166, 0.12);
+      color: #c6ffea;
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-replay:hover {
+      background: rgba(46, 230, 166, 0.24);
+      transform: translateY(-2px);
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 22, 36, 0.94);
+      border: 1px solid rgba(46, 230, 166, 0.45);
+      color: var(--snow);
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 80;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="overlay-open">
+  <!-- Fullscreen Polarlicht- & Schneefall-Hintergrund -->
+  <canvas id="aurora-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-vignette" aria-hidden="true"></div>
+  <!-- Partikel-Layer für goldenen Funkensturm -->
+  <canvas id="sparkle-canvas" aria-hidden="true"></canvas>
+
+  <!-- ========================================================================
+       MAGISCHES GESCHENK-ÖFFNEN-OVERLAY
+       ======================================================================== -->
+  <div id="gift-overlay" class="gift-overlay" role="dialog" aria-modal="true" aria-labelledby="gift-title">
+    <div class="gift-card">
+      <svg class="gift-emblem" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="giftGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f5c878" stop-opacity="0.55" />
+            <stop offset="55%" stop-color="#2ee6a6" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#050e18" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="ribbonGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#fff0c4" />
+            <stop offset="50%" stop-color="#f5c878" />
+            <stop offset="100%" stop-color="#ffb347" />
+          </linearGradient>
+          <linearGradient id="boxFill" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#173a56" />
+            <stop offset="100%" stop-color="#0a1f32" />
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="56" fill="url(#giftGlow)" />
+        <!-- Feine Schneeflocke im Hintergrund -->
+        <g stroke="#a8f7dc" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round">
+          <line x1="60" y1="8" x2="60" y2="112" />
+          <line x1="15" y1="34" x2="105" y2="86" />
+          <line x1="105" y1="34" x2="15" y2="86" />
+        </g>
+        <!-- Geschenkbox -->
+        <rect x="30" y="52" width="60" height="44" rx="8" fill="url(#boxFill)" stroke="url(#ribbonGold)" stroke-width="2" />
+        <rect x="26" y="42" width="68" height="14" rx="5" fill="#1e4869" stroke="url(#ribbonGold)" stroke-width="2" />
+        <!-- Bänder -->
+        <rect x="55" y="42" width="10" height="54" fill="url(#ribbonGold)" />
+        <!-- Schleife -->
+        <path d="M60 42C50 28 34 26 36 37C37 43 49 43 60 42Z" fill="url(#ribbonGold)" />
+        <path d="M60 42C70 28 86 26 84 37C83 43 71 43 60 42Z" fill="url(#ribbonGold)" />
+        <circle cx="60" cy="41" r="4.5" fill="#fff6db" />
+        <!-- Kleine Funkelsterne -->
+        <path d="M22 24L23.5 28L27.5 29.5L23.5 31L22 35L20.5 31L16.5 29.5L20.5 28Z" fill="#f5c878" />
+        <path d="M98 22L99.2 25.2L102.4 26.4L99.2 27.6L98 30.8L96.8 27.6L93.6 26.4L96.8 25.2Z" fill="#2ee6a6" />
+      </svg>
+      <div class="gift-kicker"><span>✦</span> Für Dich <span>✦</span></div>
+      <h1 id="gift-title" class="gift-title">Frohe Weihnachten</h1>
+      <p class="gift-subtitle">Ich habe eine Überraschung für dich...</p>
+      <p class="gift-subtext">Unser Abenteuer in Levi wartet</p>
+      <button id="open-gift-btn" class="btn-open-gift" type="button">
+        <span>Gutschein öffnen</span>
+        <span aria-hidden="true">✨</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       HAUPTSEITE
+       ======================================================================== -->
+  <main id="main-content" class="page-wrapper">
+    <!-- 1. HERO -->
+    <section class="hero-card glass-panel">
+      <div class="hero-badge">
+        <span class="dot" aria-hidden="true"></span>
+        Weihnachtsgeschenk · Januar 2027
+      </div>
+      <h1 class="hero-title">Arctic Forest Ice Skating</h1>
+      <p class="hero-subtitle">
+        Levi, Finnland — gemeinsam unter Lichtern durch den verschneiten Wald gleiten, und mit etwas Glück unter Polarlichtern.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#details" class="btn-primary">
+          <span>Alle Details entdecken</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12l7 7 7-7" />
+          </svg>
+        </a>
+
+        <div class="mood-toggle" role="group" aria-label="Stimmung wählen">
+          <button type="button" class="mood-btn is-active" data-mood="lantern" aria-pressed="true">
+            <span aria-hidden="true">🏮</span> Laternen-Zauber
+          </button>
+          <button type="button" class="mood-btn" data-mood="aurora" aria-pressed="false">
+            <span aria-hidden="true">🌌</span> Starke Polarlichter
+          </button>
+        </div>
+      </div>
+
+      <!-- Große, mehrschichtige Inline-SVG-Illustration -->
+      <div class="hero-scene-wrap">
+        <svg class="hero-scene-svg" viewBox="0 0 960 460" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration einer beleuchteten Eisbahn im verschneiten finnischen Wald mit einem Paar beim Schlittschuhlaufen, einer Kota-Holzhütte und Polarlichtern">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#050f1d" />
+              <stop offset="48%" stop-color="#0d253d" />
+              <stop offset="100%" stop-color="#193b55" />
+            </linearGradient>
+            <linearGradient id="auroraRibbon1" x1="0" y1="0" x2="1" y2="0.4">
+              <stop offset="0%" stop-color="#2ee6a6" stop-opacity="0" />
+              <stop offset="30%" stop-color="#2ee6a6" stop-opacity="0.58" />
+              <stop offset="65%" stop-color="#14b89a" stop-opacity="0.46" />
+              <stop offset="100%" stop-color="#7c6cf0" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="auroraRibbon2" x1="0" y1="0" x2="1" y2="0.2">
+              <stop offset="0%" stop-color="#7c6cf0" stop-opacity="0" />
+              <stop offset="45%" stop-color="#7c6cf0" stop-opacity="0.4" />
+              <stop offset="78%" stop-color="#2ee6a6" stop-opacity="0.5" />
+              <stop offset="100%" stop-color="#2ee6a6" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="snowSlope" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#244864" />
+              <stop offset="45%" stop-color="#142d44" />
+              <stop offset="100%" stop-color="#0a1a29" />
+            </linearGradient>
+            <linearGradient id="icePath" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#74b8d4" stop-opacity="0.85" />
+              <stop offset="45%" stop-color="#4581a6" stop-opacity="0.92" />
+              <stop offset="100%" stop-color="#244c6e" stop-opacity="0.95" />
+            </linearGradient>
+            <radialGradient id="windowGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff0c0" />
+              <stop offset="60%" stop-color="#f5c878" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="lanternHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.95" />
+              <stop offset="40%" stop-color="#f5c878" stop-opacity="0.42" />
+              <stop offset="100%" stop-color="#f5c878" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="moonGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fffaf0" />
+              <stop offset="100%" stop-color="#cde6f5" />
+            </linearGradient>
+          </defs>
+
+          <!-- Nachthimmel -->
+          <rect width="960" height="460" fill="url(#skyGrad)" />
+
+          <!-- Sterne -->
+          <g fill="#ffffff" opacity="0.85">
+            <circle cx="88" cy="48" r="1.4" />
+            <circle cx="152" cy="82" r="1.1" />
+            <circle cx="240" cy="36" r="1.6" />
+            <circle cx="318" cy="92" r="1.2" />
+            <circle cx="430" cy="42" r="1.5" />
+            <circle cx="520" cy="68" r="1.1" />
+            <circle cx="615" cy="34" r="1.7" />
+            <circle cx="712" cy="86" r="1.2" />
+            <circle cx="842" cy="52" r="1.4" />
+            <circle cx="905" cy="108" r="1.2" />
+          </g>
+
+          <!-- Mond -->
+          <circle cx="792" cy="88" r="24" fill="url(#moonGrad)" opacity="0.92" />
+          <circle cx="792" cy="88" r="46" fill="#cde6f5" opacity="0.12" />
+
+          <!-- Polarlichter im SVG -->
+          <g class="aurora-svg-band">
+            <path d="M-40 165 C140 70, 290 190, 480 95 C670 0, 820 140, 1000 58 L1000 185 C820 225, 660 115, 480 185 C300 255, 140 150, -40 220 Z" fill="url(#auroraRibbon1)" />
+            <path d="M-20 120 C180 40, 340 145, 560 72 C740 12, 860 115, 1010 38 L1010 135 C850 185, 720 82, 540 145 C330 215, 160 110, -20 175 Z" fill="url(#auroraRibbon2)" />
+          </g>
+
+          <!-- Ferne verschneite Hügel -->
+          <path d="M0 255 Q190 195 400 245 T820 228 Q900 218 960 238 L960 460 L0 460 Z" fill="#132c43" />
+          <path d="M0 278 Q240 232 490 272 T960 256 L960 460 L0 460 Z" fill="url(#snowSlope)" />
+
+          <!-- Hintergrund-Tannen -->
+          <g fill="#0c2032">
+            <path d="M55 275 L78 210 L101 275 Z M62 248 L78 192 L94 248 Z" />
+            <path d="M118 282 L146 198 L174 282 Z M126 248 L146 178 L166 248 Z" />
+            <path d="M225 268 L248 212 L271 268 Z" />
+            <path d="M352 262 L374 205 L396 262 Z" />
+            <path d="M540 264 L562 204 L584 264 Z" />
+            <path d="M620 272 L646 196 L672 272 Z" />
+            <path d="M845 266 L872 192 L899 266 Z" />
+          </g>
+
+          <!-- Gemütliche finnische Kota-Holzhütte im Hintergrund -->
+          <g transform="translate(656, 206)">
+            <!-- Rauch aus dem Schornstein -->
+            <path d="M56 12 Q64 0 54 -14 Q46 -24 58 -36" stroke="#d8e7f2" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round" fill="none" />
+            <!-- Dach & Hütte -->
+            <polygon points="56,16 4,84 108,84" fill="#172d40" stroke="#c8dce9" stroke-width="2" stroke-linejoin="round" />
+            <!-- Schnee auf dem Kota-Dach -->
+            <path d="M56 16 L8 78 Q34 86 56 76 Q78 86 104 78 Z" fill="#d9e8f5" fill-opacity="0.26" />
+            <polygon points="18,84 94,84 86,120 26,120" fill="#2c2420" />
+            <!-- Warmes Fensterlicht -->
+            <circle cx="56" cy="94" r="34" fill="url(#windowGlow)" class="lantern-glow" opacity="0.65" />
+            <rect x="47" y="90" width="18" height="16" rx="2" fill="#ffe7a3" />
+            <line x1="56" y1="90" x2="56" y2="106" stroke="#4a3119" stroke-width="2" />
+            <line x1="47" y1="98" x2="65" y2="98" stroke="#4a3119" stroke-width="2" />
+          </g>
+
+          <!-- Geschlängelte zugefrorene Wald-Eisbahn -->
+          <path d="M-20 460 C120 390, 290 420, 420 365 C550 310, 610 320, 740 302 C820 290, 895 304, 980 288 L980 316 C890 330, 815 322, 742 332 C618 350, 560 362, 465 405 C355 455, 250 460, 185 460 Z" fill="url(#icePath)" />
+          <!-- Glanzlinien auf dem Eis -->
+          <path d="M120 436 C250 400, 360 402, 455 362" stroke="#d8f4ff" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round" fill="none" />
+          <path d="M510 344 C595 322, 665 324, 735 314" stroke="#a6f7db" stroke-opacity="0.4" stroke-width="1.8" stroke-linecap="round" fill="none" />
+
+          <!-- Lichterkette & warme Laternen entlang der Eisbahn -->
+          <path d="M84 378 Q215 348 338 338 Q485 324 620 292" stroke="#f5c878" stroke-opacity="0.52" stroke-width="1.5" fill="none" class="lantern-glow" />
+          <g class="lantern-glow">
+            <!-- Pfosten -->
+            <g stroke="#2a3c4d" stroke-width="3">
+              <line x1="84" y1="378" x2="84" y2="426" />
+              <line x1="215" y1="354" x2="215" y2="404" />
+              <line x1="338" y1="338" x2="338" y2="380" />
+              <line x1="485" y1="322" x2="485" y2="352" />
+              <line x1="620" y1="292" x2="620" y2="322" />
+            </g>
+            <!-- Warme Laternen-Halos -->
+            <circle cx="84" cy="378" r="24" fill="url(#lanternHalo)" />
+            <circle cx="215" cy="354" r="22" fill="url(#lanternHalo)" />
+            <circle cx="338" cy="338" r="19" fill="url(#lanternHalo)" />
+            <circle cx="485" cy="322" r="16" fill="url(#lanternHalo)" />
+            <circle cx="620" cy="292" r="15" fill="url(#lanternHalo)" />
+            <!-- Laternen-Kerne -->
+            <circle cx="84" cy="378" r="5.5" fill="#fff4d1" />
+            <circle cx="215" cy="354" r="5" fill="#fff4d1" />
+            <circle cx="338" cy="338" r="4.5" fill="#fff4d1" />
+            <circle cx="485" cy="322" r="4" fill="#fff4d1" />
+            <circle cx="620" cy="292" r="3.8" fill="#fff4d1" />
+            <!-- Kleine Lichtpunkte an der Kette -->
+            <circle cx="149" cy="364" r="2.6" fill="#ffe7a8" />
+            <circle cx="276" cy="345" r="2.6" fill="#ffe7a8" />
+            <circle cx="412" cy="329" r="2.3" fill="#ffe7a8" />
+            <circle cx="552" cy="307" r="2.2" fill="#ffe7a8" />
+          </g>
+
+          <!-- Paar beim Schlittschuhlaufen (Hand in Hand) -->
+          <g transform="translate(362, 326)">
+            <!-- Spiegelung auf dem Eis -->
+            <ellipse cx="38" cy="80" rx="44" ry="7" fill="#091a2a" opacity="0.45" />
+            <!-- Person links -->
+            <g fill="#0c1b29" stroke="#f5c878" stroke-opacity="0.35" stroke-width="0.9">
+              <circle cx="20" cy="14" r="7.5" />
+              <!-- Mütze mit Bommel -->
+              <path d="M13 13 Q20 4 27 13 Z" fill="#2ee6a6" stroke="none" />
+              <circle cx="20" cy="4.5" r="2.4" fill="#fffaf0" stroke="none" />
+              <!-- Mantel -->
+              <path d="M12 24 Q20 20 28 24 L31 54 L9 54 Z" />
+              <!-- Beine / Schlittschuhe -->
+              <path d="M16 54 L12 74 L5 75" stroke="#0c1b29" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <path d="M24 54 L28 73 L35 74" stroke="#0c1b29" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <path d="M6 78 L18 76 M24 76 L37 77" stroke="#d8f4ff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <!-- Person rechts -->
+            <g fill="#0c1b29" stroke="#2ee6a6" stroke-opacity="0.35" stroke-width="0.9">
+              <circle cx="56" cy="10" r="7.5" />
+              <path d="M49 9 Q56 0 63 9 Z" fill="#f5c878" stroke="none" />
+              <path d="M48 20 Q56 16 64 20 L66 52 L46 52 Z" />
+              <path d="M52 52 L49 74 L43 76" stroke="#0c1b29" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <path d="M60 52 L65 73 L72 74" stroke="#0c1b29" stroke-width="4.5" stroke-linecap="round" fill="none" />
+              <path d="M42 78 L54 77 M60 76 L73 77" stroke="#d8f4ff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <!-- Hand in Hand -->
+            <path d="M27 32 L38 35 L49 29" stroke="#0c1b29" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <circle cx="38" cy="35" r="2.6" fill="#f5c878" />
+          </g>
+
+          <!-- Vordergrund-Tannen links & rechts mit Schneekappen -->
+          <g>
+            <path d="M-10 460 L38 245 L88 460 Z" fill="#071522" />
+            <path d="M12 315 L38 245 L64 315 Q38 326 12 315 Z" fill="#dcebf7" opacity="0.22" />
+            <path d="M880 460 L926 235 L978 460 Z" fill="#071522" />
+            <path d="M902 308 L926 235 L952 308 Q926 320 902 308 Z" fill="#dcebf7" opacity="0.22" />
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. DAS ERWARTET UNS -->
+    <section id="details" class="section-block reveal">
+      <div class="section-header">
+        <span class="section-eyebrow">Highlights</span>
+        <h2 class="section-title">Das erwartet uns</h2>
+        <p class="section-desc">Ein echtes Wintermärchen mitten im verschneiten Wald von Levi — alles für uns vorbereitet.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" />
+            </svg>
+          </div>
+          <h3>Beleuchtete Wald-Eisbahn</h3>
+          <p>Je nach Wetterlage 1 bis 2,5 km Natureisbahn mitten durch den verschneiten Wald.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3L6 12h4l-5 8h14l-5-8h4L12 3z" />
+            </svg>
+          </div>
+          <h3>Beleuchteter Waldweg</h3>
+          <p>Zusätzlich ca. 1 km stimmungsvoller Spazierweg durch die Winterlandschaft.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="6" width="18" height="11" rx="2" />
+              <path d="M3 11h18M7 17v2M17 17v2" />
+            </svg>
+          </div>
+          <h3>Transfer inklusive</h3>
+          <p>Shuttlebus direkt ab dem Zentrum von Levi (~10 Min.) in den Wald und zurück.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17h14M6 17V9a2 2 0 0 1 2-2h3l2 4h3a2 2 0 0 1 2 2v4" />
+              <path d="M4 20h16" />
+            </svg>
+          </div>
+          <h3>Komplette Ausrüstung</h3>
+          <p>Schlittschuhe (Hockey- oder Eiskunstlauf), Helm/Schutzausrüstung &amp; optional ein finnischer Tretschlitten (Kicksledge).</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 20l9-14 9 14H3z" />
+              <path d="M10 20v-4a2 2 0 1 1 4 0v4" />
+            </svg>
+          </div>
+          <h3>Warme Hütte (Kota)</h3>
+          <p>Beheizte Umkleide und eine traditionelle finnische Kota zum Aufwärmen mit heißen Getränken.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 16c4-6 7 2 11-4s5-5 7-7" />
+              <path d="M3 20c4-4 8 2 12-3s4-4 6-6" />
+            </svg>
+          </div>
+          <h3>Polarlichter-Chance</h3>
+          <p>Bei einem späten Nachmittags- oder Abendslot erstrahlt die Bahn – mit Glück unter echten Nordlichtern.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. UNSER ABLAUF -->
+    <section class="section-block reveal">
+      <div class="section-header">
+        <span class="section-eyebrow">Schritt für Schritt</span>
+        <h2 class="section-title">Unser Ablauf (ca. 2 Stunden)</h2>
+        <p class="section-desc">Entspannt ankommen, losfahren und die arktische Ruhe zusammen genießen.</p>
+      </div>
+
+      <div class="timeline-panel glass-panel">
+        <div class="timeline">
+          <div class="timeline-step">
+            <div class="timeline-marker" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-label">Schritt 1</div>
+              <h3>Treffpunkt am Levi Tourist Office</h3>
+              <p>Levi turistbyrå, Myllyjoentie 2, 99130 Sirkka – bitte mind. 10 Minuten vor Start da sein.</p>
+            </div>
+          </div>
+
+          <div class="timeline-step">
+            <div class="timeline-marker" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="11" rx="2"/><path d="M3 11h18M7 17v2M17 17v2"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-label">Schritt 2</div>
+              <h3>Shuttle in den Wald</h3>
+              <p>Ca. 10 Minuten Fahrt durchs tief verschneite Lappland.</p>
+            </div>
+          </div>
+
+          <div class="timeline-step">
+            <div class="timeline-marker" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-label">Schritt 3</div>
+              <h3>Eislaufen &amp; Waldweg</h3>
+              <p>Entspannt über die beleuchtete Natureisbahn gleiten – oder mit dem Kicksledge düsen.</p>
+            </div>
+          </div>
+
+          <div class="timeline-step">
+            <div class="timeline-marker" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-label">Schritt 4</div>
+              <h3>Aufwärmpause in der Kota</h3>
+              <p>Heiße Getränke inklusive; optional gibt es vor Ort frische Donuts &amp; Snacks.</p>
+            </div>
+          </div>
+
+          <div class="timeline-step">
+            <div class="timeline-marker" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 0 0 1 1h3m10-11l2 2m-2-2v10a1 1 0 0 1-1 1h-3"/></svg>
+            </div>
+            <div class="timeline-content">
+              <div class="timeline-step-label">Schritt 5</div>
+              <h3>Rückfahrt ins Zentrum von Levi</h3>
+              <p>Mit warmen Wangen und ganz vielen schönen Erinnerungen geht es bequem zurück.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. INTERAKTIVE PACKLISTE -->
+    <section class="section-block reveal">
+      <div class="section-header">
+        <span class="section-eyebrow">Checkliste</span>
+        <h2 class="section-title">Unsere Packliste</h2>
+        <p class="section-desc">Zum gemeinsamen Abhaken — damit uns auf dem Eis garantiert nicht kalt wird.</p>
+      </div>
+
+      <div class="pack-panel glass-panel">
+        <div class="pack-header-bar">
+          <span id="pack-count" class="pack-count">0 von 7 eingepackt</span>
+          <button id="pack-reset" class="pack-reset-btn" type="button">Zurücksetzen</button>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <ul id="checklist" class="checklist">
+          <li class="check-item" data-id="layers">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Warme Kleidung im Zwiebellook</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="socks">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Dicke Socken (z. B. Wollsocken)</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="mittens">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Fäustlinge / warme Handschuhe</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="beanie">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Dünne Mütze (die unter den Helm passt)</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="scarf">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Schal oder Schlauchschal</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="camera">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Handy oder Kamera (für Fotos &amp; Polarlichter)</span>
+            </label>
+          </li>
+          <li class="check-item" data-id="booking">
+            <label>
+              <input type="checkbox" />
+              <span class="custom-checkbox"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg></span>
+              <span class="item-text">Buchungsbestätigung (halten wir gemeinsam bereit)</span>
+            </label>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. GUT ZU WISSEN -->
+    <section class="section-block reveal">
+      <div class="section-header">
+        <span class="section-eyebrow">Wichtige Hinweise</span>
+        <h2 class="section-title">Gut zu wissen</h2>
+      </div>
+
+      <div class="info-grid">
+        <article class="info-card">
+          <div class="info-card-head">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <h3>Anbieter</h3>
+          </div>
+          <p>Familienunternehmen Lovimainas Oy (über das Levi Tourist Office).</p>
+        </article>
+
+        <article class="info-card">
+          <div class="info-card-head">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <h3>Adresse Treffpunkt</h3>
+          </div>
+          <p>Levi turistbyrå, Myllyjoentie 2, 99130 Sirkka (reguläre Öffnungszeiten täglich 9–17 Uhr).</p>
+          <button id="copy-address-btn" class="btn-copy" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Adresse kopieren</span>
+          </button>
+        </article>
+
+        <article class="info-card">
+          <div class="info-card-head">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <h3>Pünktlichkeit</h3>
+          </div>
+          <p>Bitte unbedingt mindestens 10 Minuten vor Start am Treffpunkt sein – bei Verspätung gibt es leider keinen Ersatz oder Umbuchung.</p>
+        </article>
+
+        <article class="info-card">
+          <div class="info-card-head">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <h3>Kälte-Regelung</h3>
+          </div>
+          <p>Bei extremer Kälte ab -30 °C wird der Termin aus Sicherheitsgründen verschoben oder komplett erstattet.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. FOOTER / ABSCHLUSSKARTE -->
+    <footer class="section-block reveal">
+      <div class="footer-card glass-panel">
+        <svg class="footer-vignette" viewBox="0 0 180 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 36 C46 6, 86 44, 128 16 C148 4, 162 18, 172 10" stroke="#2ee6a6" stroke-width="6" stroke-linecap="round" stroke-opacity="0.48" />
+          <path d="M24 24 C60 8, 98 34, 146 12" stroke="#7c6cf0" stroke-width="4" stroke-linecap="round" stroke-opacity="0.4" />
+          <polygon points="90,26 52,78 128,78" fill="#173047" stroke="#d9e8f5" stroke-width="1.6" stroke-linejoin="round" />
+          <rect x="82" y="60" width="16" height="14" rx="2" fill="#ffe7a3" class="lantern-glow" />
+          <line x1="20" y1="78" x2="160" y2="78" stroke="#c8dce9" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round" />
+        </svg>
+
+        <p class="footer-message">Ich freue mich riesig auf unser Winter-Abenteuer in Levi! ✨</p>
+        <p class="footer-meta">Arctic Forest Ice Skating · Januar 2027 · Levi, Finnland</p>
+        <button id="replay-btn" class="btn-replay" type="button">
+          <span aria-hidden="true">↺</span>
+          <span>Überraschung nochmal abspielen</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast" class="toast" role="status" aria-live="polite">Adresse kopiert ✨</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+         1. FULLSCREEN POLARLICHT- & SCHNEEFALL-CANVAS
+         ------------------------------------------------------------------ */
+      const auroraCanvas = document.getElementById('aurora-canvas');
+      const aCtx = auroraCanvas.getContext('2d');
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let currentMood = 'lantern';
+      let stars = [];
+      let snowflakes = [];
+      let time = 0;
+
+      function resizeCanvases() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        auroraCanvas.width = Math.floor(width * dpr);
+        auroraCanvas.height = Math.floor(height * dpr);
+        aCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        sparkleCanvas.width = Math.floor(width * dpr);
+        sparkleCanvas.height = Math.floor(height * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        initSceneObjects();
+      }
+
+      function initSceneObjects() {
+        const starCount = Math.min(110, Math.floor((width * height) / 11000));
+        stars = Array.from({ length: starCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height * 0.72,
+          r: Math.random() * 1.4 + 0.4,
+          phase: Math.random() * Math.PI * 2,
+          speed: Math.random() * 0.02 + 0.008
+        }));
+
+        const snowCount = Math.min(85, Math.floor(width / 10));
+        snowflakes = Array.from({ length: snowCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: Math.random() * 2.4 + 0.7,
+          vy: Math.random() * 0.65 + 0.25,
+          vx: (Math.random() - 0.5) * 0.35,
+          alpha: Math.random() * 0.55 + 0.2,
+          wobble: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function drawAuroraCurtain(baseY, amplitude, freq, speedFactor, colors, intensity) {
+        const step = 18;
+        aCtx.save();
+        aCtx.beginPath();
+        for (let x = -20; x <= width + 20; x += step) {
+          const wave =
+            Math.sin(x * freq + time * speedFactor) * amplitude +
+            Math.sin(x * freq * 1.9 - time * speedFactor * 0.65) * (amplitude * 0.45);
+          const y = baseY + wave;
+          if (x === -20) aCtx.moveTo(x, y);
+          else aCtx.lineTo(x, y);
+        }
+        aCtx.lineTo(width + 20, baseY + amplitude * 4.2);
+        aCtx.lineTo(-20, baseY + amplitude * 4.2);
+        aCtx.closePath();
+
+        const grad = aCtx.createLinearGradient(0, baseY - amplitude, 0, baseY + amplitude * 3.8);
+        grad.addColorStop(0, 'rgba(46, 230, 166, 0)');
+        grad.addColorStop(0.28, colors[0].replace('ALPHA', (0.28 * intensity).toFixed(3)));
+        grad.addColorStop(0.58, colors[1].replace('ALPHA', (0.18 * intensity).toFixed(3)));
+        grad.addColorStop(1, 'rgba(5, 14, 24, 0)');
+        aCtx.fillStyle = grad;
+        aCtx.fill();
+        aCtx.restore();
+      }
+
+      function renderBackground() {
+        const isStrong = currentMood === 'aurora';
+        const speedMul = isStrong ? 1.55 : 0.9;
+        const intensity = isStrong ? 1.35 : 0.72;
+        time += 0.012 * speedMul;
+
+        aCtx.clearRect(0, 0, width, height);
+
+        // Himmel
+        const bgGrad = aCtx.createLinearGradient(0, 0, 0, height);
+        bgGrad.addColorStop(0, '#050e18');
+        bgGrad.addColorStop(0.5, isStrong ? '#0b2236' : '#091a2a');
+        bgGrad.addColorStop(1, '#071625');
+        aCtx.fillStyle = bgGrad;
+        aCtx.fillRect(0, 0, width, height);
+
+        // Sterne
+        for (const s of stars) {
+          s.phase += s.speed;
+          const twinkle = 0.45 + 0.55 * Math.sin(s.phase);
+          aCtx.fillStyle = `rgba(244, 247, 251, ${(twinkle * 0.85).toFixed(3)})`;
+          aCtx.beginPath();
+          aCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          aCtx.fill();
+        }
+
+        // Polarlichter-Vorhänge
+        aCtx.globalCompositeOperation = 'screen';
+        drawAuroraCurtain(
+          height * 0.16,
+          isStrong ? 52 : 36,
+          0.0032,
+          1.1,
+          ['rgba(46, 230, 166, ALPHA)', 'rgba(124, 108, 240, ALPHA)'],
+          intensity
+        );
+        drawAuroraCurtain(
+          height * 0.28,
+          isStrong ? 46 : 30,
+          0.0026,
+          -0.8,
+          ['rgba(20, 184, 154, ALPHA)', 'rgba(46, 230, 166, ALPHA)'],
+          intensity * 0.88
+        );
+        if (isStrong) {
+          drawAuroraCurtain(
+            height * 0.11,
+            40,
+            0.0042,
+            1.4,
+            ['rgba(124, 108, 240, ALPHA)', 'rgba(46, 230, 166, ALPHA)'],
+            0.95
+          );
+        }
+        aCtx.globalCompositeOperation = 'source-over';
+
+        // Schneeflocken
+        for (const f of snowflakes) {
+          f.wobble += 0.014;
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.wobble) * 0.25;
+          if (f.y > height + 8) {
+            f.y = -8;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width + 8) f.x = -8;
+          if (f.x < -8) f.x = width + 8;
+
+          aCtx.fillStyle = `rgba(244, 247, 251, ${f.alpha.toFixed(3)})`;
+          aCtx.beginPath();
+          aCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          aCtx.fill();
+        }
+
+        requestAnimationFrame(renderBackground);
+      }
+
+      /* ------------------------------------------------------------------
+         2. GOLDENER FUNKEN- & SCHNEESTURM (beim Öffnen)
+         ------------------------------------------------------------------ */
+      const sparkleCanvas = document.getElementById('sparkle-canvas');
+      const sCtx = sparkleCanvas.getContext('2d');
+      let particles = [];
+      let sparkleRunning = false;
+
+      function triggerSparkleBurst() {
+        const cx = width / 2;
+        const cy = height / 2;
+        const colors = ['#f5c878', '#ffe9b3', '#2ee6a6', '#ffffff', '#ffb347'];
+        for (let i = 0; i < 95; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 6.5 + 1.8;
+          particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 1.2,
+            size: Math.random() * 3.8 + 1.2,
+            life: 1,
+            decay: Math.random() * 0.016 + 0.01,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+        if (!sparkleRunning) {
+          sparkleRunning = true;
+          renderSparkles();
+        }
+      }
+
+      function renderSparkles() {
+        sCtx.clearRect(0, 0, width, height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.06;
+          p.vx *= 0.985;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          sCtx.globalAlpha = p.life;
+          sCtx.fillStyle = p.color;
+          sCtx.beginPath();
+          sCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          sCtx.fill();
+        }
+        sCtx.globalAlpha = 1;
+
+        if (particles.length > 0) {
+          requestAnimationFrame(renderSparkles);
+        } else {
+          sparkleRunning = false;
+        }
+      }
+
+      /* ------------------------------------------------------------------
+         3. OVERLAY ÖFFNEN / ERNEUT ABSPIELEN
+         ------------------------------------------------------------------ */
+      const overlay = document.getElementById('gift-overlay');
+      const openGiftBtn = document.getElementById('open-gift-btn');
+      const mainContent = document.getElementById('main-content');
+      const replayBtn = document.getElementById('replay-btn');
+
+      function openGift() {
+        triggerSparkleBurst();
+        overlay.classList.add('is-hidden');
+        document.body.classList.remove('overlay-open');
+        mainContent.classList.add('is-visible');
+      }
+
+      function replayGift() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(() => {
+          overlay.classList.remove('is-hidden');
+          document.body.classList.add('overlay-open');
+          triggerSparkleBurst();
+        }, 380);
+      }
+
+      openGiftBtn.addEventListener('click', openGift);
+      replayBtn.addEventListener('click', replayGift);
+
+      /* ------------------------------------------------------------------
+         4. STIMMUNGS-SCHALTER
+         ------------------------------------------------------------------ */
+      const moodButtons = document.querySelectorAll('.mood-btn');
+      moodButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mood = btn.getAttribute('data-mood');
+          currentMood = mood;
+          document.body.classList.toggle('mood-aurora', mood === 'aurora');
+          moodButtons.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        });
+      });
+
+      /* ------------------------------------------------------------------
+         5. SCROLL REVEAL (IntersectionObserver)
+         ------------------------------------------------------------------ */
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.14, rootMargin: '0px 0px -30px 0px' }
+        );
+        revealEls.forEach((el) => observer.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('in-view'));
+      }
+
+      /* ------------------------------------------------------------------
+         6. INTERAKTIVE PACKLISTE (mit localStorage + try/catch)
+         ------------------------------------------------------------------ */
+      const STORAGE_KEY = 'levi_ice_skating_packlist_v1';
+      const checkItems = document.querySelectorAll('.check-item');
+      const packCountEl = document.getElementById('pack-count');
+      const progressFill = document.getElementById('progress-fill');
+      const resetBtn = document.getElementById('pack-reset');
+
+      function loadChecklistState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveChecklistState(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          /* Ignorieren, falls localStorage blockiert ist */
+        }
+      }
+
+      function updateChecklistUI(state) {
+        const total = checkItems.length;
+        let checked = 0;
+        checkItems.forEach((item) => {
+          const id = item.getAttribute('data-id');
+          const input = item.querySelector('input');
+          const isDone = Boolean(state[id]);
+          input.checked = isDone;
+          item.classList.toggle('is-checked', isDone);
+          if (isDone) checked++;
+        });
+        packCountEl.textContent = `${checked} von ${total} eingepackt`;
+        const pct = total > 0 ? Math.round((checked / total) * 100) : 0;
+        progressFill.style.width = `${pct}%`;
+      }
+
+      const checklistState = loadChecklistState();
+      updateChecklistUI(checklistState);
+
+      checkItems.forEach((item) => {
+        const id = item.getAttribute('data-id');
+        const input = item.querySelector('input');
+        input.addEventListener('change', () => {
+          checklistState[id] = input.checked;
+          saveChecklistState(checklistState);
+          updateChecklistUI(checklistState);
+        });
+      });
+
+      resetBtn.addEventListener('click', () => {
+        Object.keys(checklistState).forEach((k) => delete checklistState[k]);
+        saveChecklistState(checklistState);
+        updateChecklistUI(checklistState);
+      });
+
+      /* ------------------------------------------------------------------
+         7. ADRESSE KOPIEREN + TOAST
+         ------------------------------------------------------------------ */
+      const copyBtn = document.getElementById('copy-address-btn');
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('is-visible');
+        }, 2600);
+      }
+
+      copyBtn.addEventListener('click', () => {
+        const address = 'Levi turistbyrå, Myllyjoentie 2, 99130 Sirkka';
+        try {
+          const temp = document.createElement('textarea');
+          temp.value = address;
+          temp.setAttribute('readonly', '');
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast('Adresse kopiert ✨');
+        } catch (err) {
+          showToast('Kopieren fehlgeschlagen');
+        }
+      });
+
+      /* Start */
+      window.addEventListener('resize', resizeCanvases);
+      resizeCanvases();
+      renderBackground();
+    })();
+  </script>
+</body>
+</html>
